@@ -1,0 +1,25 @@
+flowchart TB
+    internet([Internet]) --> isp[ISP gateway]
+    isp --> edge[ER605 v2<br/>Standalone routing / DHCP / ACLs]
+    edge --> trusted[Trusted VLAN]
+    edge --> iot[IoT VLAN<br/>Restricted access; DNS gaps remain]
+    edge -.-> guest[Guest VLAN<br/>Assignment / isolation pending]
+    edge --> poe[TL-SG1005P<br/>Unmanaged PoE]
+    poe --> ap1[EAP650 A<br/>Wired PoE]
+    poe --> ap2[EAP650 B<br/>Wired PoE]
+    ap1 -.->|Wireless mesh| ap3[EAP650 C<br/>Mesh]
+    trusted --> a[Primary node<br/>Docker / AdGuard primary<br/>Applications / monitoring]
+    trusted --> b[Secondary node<br/>Docker / AdGuard secondary<br/>Omada / Portainer / KVM]
+    a --> das[RAID10 DAS<br/>Media / application storage]
+    b --> ha[HAOS VM<br/>Bridged / autostart]
+    a -.->|DNS config sync| b
+    a ==>|Encrypted backup to peer| rb[(Primary-origin repo<br/>on secondary)]
+    b ==>|Encrypted backup to peer| ra[(Secondary-origin repo<br/>on primary)]
+    classDef net fill:#dbeafe,stroke:#2563eb,color:#172554;
+    classDef compute fill:#dcfce7,stroke:#15803d,color:#14532d;
+    classDef pending fill:#fef3c7,stroke:#b45309,color:#78350f,stroke-dasharray:5 3;
+    classDef storage fill:#ede9fe,stroke:#7c3aed,color:#3b0764;
+    class edge,poe,ap1,ap2,ap3,trusted,iot net;
+    class a,b,ha compute;
+    class guest pending;
+    class das,ra,rb storage;

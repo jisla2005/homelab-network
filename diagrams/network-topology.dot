@@ -1,0 +1,40 @@
+digraph Homelab {
+  graph [rankdir=TB, bgcolor="#ffffff", pad=0.28, nodesep=0.28, ranksep=0.55, splines=polyline, fontname="DejaVu Sans", labelloc=t, label="HOMELAB  /  LOGICAL INFRASTRUCTURE\nDecember 13, 2026  |  Sanitized topology", fontsize=21, fontcolor="#172554", labeljust=l];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#64748b", fillcolor="#f1f5f9", fontcolor="#0f172a", margin="0.15,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#64748b", fontcolor="#334155", arrowsize=0.65, penwidth=1.25];
+  internet [label="Internet", shape=oval];
+  isp [label="ISP gateway"];
+  edge_router [label="TP-Link ER605 v2\nStandalone routing / DHCP / ACLs", fillcolor="#dbeafe", color="#2563eb", penwidth=1.7];
+  internet -> isp -> edge_router;
+  trusted [label="Trusted VLAN", fillcolor="#dbeafe", color="#2563eb"];
+  iot [label="IoT VLAN\nRestricted access; DNS gaps remain", fillcolor="#dbeafe", color="#2563eb"];
+  guest [label="Guest VLAN\nAssignment / isolation pending", fillcolor="#fef3c7", color="#b45309", style="rounded,filled,dashed"];
+  poe [label="TL-SG1005P\nUnmanaged PoE", fillcolor="#dbeafe", color="#2563eb"];
+  {rank=same; poe; trusted; iot; guest;}
+  edge_router -> trusted; edge_router -> iot; edge_router -> guest [style=dashed,color="#b45309"]; edge_router -> poe;
+  subgraph cluster_wireless {
+    label="WIRELESS ACCESS"; fontname="DejaVu Sans Bold"; fontsize=11; color="#93c5fd"; style="rounded,filled"; fillcolor="#eff6ff"; margin=14;
+    ap1 [label="EAP650 A\nWired PoE", fillcolor="#dbeafe", color="#2563eb"];
+    ap2 [label="EAP650 B\nWired PoE", fillcolor="#dbeafe", color="#2563eb"];
+    ap3 [label="EAP650 C\nWireless mesh", fillcolor="#dbeafe", color="#2563eb"];
+    {rank=same; ap1; ap2;}
+    ap1 -> ap3 [style=dashed,label="Wireless mesh",color="#2563eb"];
+  }
+  poe -> ap1; poe -> ap2;
+  subgraph cluster_compute {
+    label="TRUSTED COMPUTE & RECOVERY"; fontname="DejaVu Sans Bold"; fontsize=11; color="#86efac"; style="rounded,filled"; fillcolor="#f0fdf4"; margin=16;
+    a [label="PRIMARY NODE\nDocker / AdGuard primary\nApplications / monitoring", fillcolor="#dcfce7", color="#15803d"];
+    b [label="SECONDARY NODE\nDocker / AdGuard secondary\nOmada / Portainer / KVM", fillcolor="#dcfce7", color="#15803d"];
+    das [label="RAID10 DAS\nMedia / application storage", fillcolor="#ede9fe", color="#7c3aed"];
+    ha [label="HAOS VM\nBridged / autostart", fillcolor="#dcfce7", color="#15803d"];
+    rb [label="Primary-origin repository\nON SECONDARY", shape=cylinder, fillcolor="#ede9fe", color="#7c3aed"];
+    ra [label="Secondary-origin repository\nON PRIMARY", shape=cylinder, fillcolor="#ede9fe", color="#7c3aed"];
+    {rank=same; a; b;}
+    {rank=same; das; rb; ra; ha;}
+    a -> b [style=dashed,label="DNS config sync",color="#15803d", constraint=false];
+    a -> das; b -> ha;
+    a -> rb [label="Encrypted backup",color="#7c3aed",penwidth=2];
+    b -> ra [label="Encrypted backup",color="#7c3aed",penwidth=2];
+  }
+  trusted -> a; trusted -> b;
+}
